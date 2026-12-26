@@ -1,0 +1,12 @@
+# secrets - never commit your real keys
+adzuna_keys.json
+
+# generated when you run the project
+jobs.db
+*.png
+*.csv
+
+# python
+__pycache__/
+*.pyc
+.venv/
