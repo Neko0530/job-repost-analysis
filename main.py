@@ -1,20 +1,10 @@
-"""
-Job Repost Analysis (Python + SQL).
+"""Measures how often companies repost the same job on Adzuna India.
 
-Question: how often do companies repost the SAME job again and again,
-and what percentage of postings are reposts?
+A repost is the same signature (company + title + city) showing up under more
+than one Adzuna posting ID. Postings accumulate in SQLite across runs, so the
+numbers get better the longer you run it.
 
-A "repost" = the same signature (company + job title + city) appearing in more
-than one posting (different posting IDs). The pipeline:
-
-    GET jobs (live Adzuna India API)
-      -> clean + build a signature for each posting
-      -> store in SQLite (append across runs, keyed by posting ID)
-      -> SQL analysis: overall repost %, per-company repost %, worst offenders
-      -> bar chart of the top reposting companies
-
-Run:  python main.py
-Needs a free Adzuna key in adzuna_keys.json (see README).
+Run: python main.py (needs a free Adzuna key in adzuna_keys.json, see README).
 """
 import json
 import re
@@ -38,7 +28,6 @@ PAGES = 2                                # pages per role+city (50 results each)
 COUNTRY = "in"
 
 
-# ---------------------------------------------------------------- normalise
 def signature(company, title, city):
     """A job's identity for repost detection: company | title | city, cleaned."""
     def clean(s):
@@ -46,7 +35,6 @@ def signature(company, title, city):
     return f"{clean(company)} | {clean(title)} | {clean(city)}"
 
 
-# ---------------------------------------------------------------- 1. EXTRACT
 def fetch_adzuna(app_id, app_key):
     rows = []
     for role in ROLES:
@@ -84,7 +72,6 @@ def get_data():
     return fetch_adzuna(keys["app_id"], keys["app_key"])
 
 
-# ---------------------------------------------------------------- 2. TRANSFORM
 def to_table(rows):
     df = pd.DataFrame(rows)
     df = df[df["id"].notna() & (df["id"] != "None")].drop_duplicates(subset=["id"])
@@ -95,7 +82,6 @@ def to_table(rows):
     return df
 
 
-# ---------------------------------------------------------------- 3. LOAD
 def save_to_sql(df):
     conn = sqlite3.connect(DB)
     conn.execute("""
@@ -119,7 +105,6 @@ def save_to_sql(df):
     print(f"  [load] database now holds {total} postings")
 
 
-# ---------------------------------------------------------------- 3b. EXPORT for Power BI
 def export_csv():
     conn = sqlite3.connect(DB)
     df = pd.read_sql("SELECT * FROM postings", conn)
@@ -129,7 +114,6 @@ def export_csv():
     print(f"  [export] wrote {out.name} for Power BI ({len(df)} rows)")
 
 
-# ---------------------------------------------------------------- 4. ANALYSE
 def analyse():
     conn = sqlite3.connect(DB)
 
@@ -166,11 +150,12 @@ def analyse():
             SELECT company, COUNT(*) - COUNT(DISTINCT signature) AS reposts
             FROM postings GROUP BY company)
         SELECT COUNT(*) AS companies,
-               SUM(CASE WHEN reposts > 0 THEN 1 ELSE 0 END) AS reposting_companies
+               COALESCE(SUM(CASE WHEN reposts > 0 THEN 1 ELSE 0 END), 0) AS reposting_companies
         FROM c""", conn)
     tot_c = int(companies.loc[0, "companies"])
     rep_c = int(companies.loc[0, "reposting_companies"])
-    print(f"\n{rep_c} of {tot_c} companies ({round(100*rep_c/tot_c,1)}%) repost at least one job.")
+    share = round(100 * rep_c / tot_c, 1) if tot_c else 0
+    print(f"\n{rep_c} of {tot_c} companies ({share}%) repost at least one job.")
 
     # The single most-reposted jobs.
     most = pd.read_sql("""
@@ -186,7 +171,6 @@ def analyse():
     return per_company
 
 
-# ---------------------------------------------------------------- 5. CHART
 def make_chart(per_company):
     try:
         import matplotlib.pyplot as plt
@@ -207,7 +191,6 @@ def make_chart(per_company):
     print("\nSaved chart: repost_rates.png")
 
 
-# ---------------------------------------------------------------- RUN
 if __name__ == "__main__":
     rows = get_data()
     df = to_table(rows)

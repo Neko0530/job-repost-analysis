@@ -56,7 +56,7 @@ COUNTROWS (
 ```
 
 Because `[Repost %]`, `[Reposts]` etc. are measures, they automatically
-recalculate per company when you put `company` on a visual — no per-company
+recalculate per company when you put `company` on a visual, so there is no per-company
 formula needed.
 
 ## 3. Build the visuals

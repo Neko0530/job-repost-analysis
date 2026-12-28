@@ -24,7 +24,7 @@ posting (different Adzuna posting IDs). From that:
 
 ## Setup
 
-1. **Get a free Adzuna API key** — https://developer.adzuna.com (instant, no card).
+1. **Get a free Adzuna API key** at https://developer.adzuna.com (instant, no card).
    You'll get an **App ID** and **App Key**.
 2. **Create `adzuna_keys.json`** next to `main.py` (copy `adzuna_keys.example.json`):
    ```json
@@ -40,9 +40,9 @@ posting (different Adzuna posting IDs). From that:
 ## Outputs
 
 - Console: overall repost rate, top reposting companies, most-reposted jobs
-- `jobs.db` — the SQLite database (open it with the VS Code SQLite extension)
-- `repost_rates.png` — bar chart of the top reposting companies
-- `postings.csv` — flat export for **Power BI** (see `POWERBI_GUIDE.md`)
+- `jobs.db`: the SQLite database (open it with the VS Code SQLite extension)
+- `repost_rates.png`: bar chart of the top reposting companies
+- `postings.csv`: flat export for **Power BI** (see `POWERBI_GUIDE.md`)
 
 ## Power BI version
 
@@ -60,7 +60,7 @@ CITIES = ["Mumbai", "Chennai", "Bengaluru"]
 PAGES  = 2          # 50 results per page, per role+city
 COUNTRY = "in"
 ```
-Each run uses `len(ROLES) * len(CITIES) * PAGES` API calls — the default is 18,
+Each run uses `len(ROLES) * len(CITIES) * PAGES` API calls. The default is 18,
 well within Adzuna's free tier (~1,000 calls/month).
 
 ## Ideas to extend
